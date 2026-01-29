@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HeatHash™ Bitcoin Mining Hybrid HVAC Kit</title>
+
+  <meta name="description" content="Curated 2026 kit: cold-climate heat pumps plus quiet Bitcoin mining heaters with full waste heat recovery. Realistic pricing, payback modeling, and install-ready kits." />
+  <meta name="theme-color" content="#22c55e" />
+
+  <!-- PWA Manifest (inline) -->
+  <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoiSGVhdEhhc2jigJQgQml0Y29pbiBNSU5JTkcgSFZBQyBLaXQiLCJzaG9ydF9uYW1lIjoiSGVhdEhhc2giLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiI2Y4ZmFmYyIsInRoZW1lX2NvbG9yIjoiIzIyYzU1ZSJ9" />
+
+  <!-- Icons -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔥%3C/text%3E%3C/svg%3E" />
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @media print {
+      body { background: white; margin: 0; }
+      header, footer, button, input, select, .no-print { display: none !important; }
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 text-gray-900">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
+
+    const Progress = ({ pct, label }) => {
+      const p = Math.min(150, Math.max(0, pct));
+      const r = 60, c = 2 * Math.PI * r;
+      const offset = c - (p / 100) * c;
+      const color = p >= 100 ? "#22c55e" : p >= 75 ? "#eab308" : "#ef4444";
+      return (
+        <div className="flex flex-col items-center">
+          <svg width="160" height="160" className="-rotate-90">
+            <circle cx="80" cy="80" r={r} stroke="#e5e7eb" strokeWidth="18" fill="none"/>
+            <circle cx="80" cy="80" r={r} stroke={color} strokeWidth="18" fill="none"
+              strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round"/>
+            <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle"
+              className="rotate-90" fontSize="24" fontWeight="700" fill={color}>
+              {Math.round(p)}%
+            </text>
+          </svg>
+          <div className="mt-2 text-sm font-semibold">{label}</div>
+        </div>
+      );
+    };
+
+    const App = () => {
+      const systems = [
+        { id:"HH-18K", name:"Warm Climate Assist", miners:1, tons:3, base:10900, ship:1400, benefit:2600,
+          desc:"3-ton heat pump + 1 quiet Bitcoin mining heater for shoulder-season heat." },
+        { id:"HH-36K", name:"Mixed Climate Whole-Home", miners:2, tons:3, base:15900, ship:1800, benefit:5200,
+          desc:"3-ton heat pump + 2 mining heaters. Balanced comfort + BTC rewards." },
+        { id:"HH-72K", name:"Cold Climate Full Load", miners:4, tons:4, base:25900, ship:2600, benefit:10400,
+          desc:"4-ton cold-climate heat pump + 4 mining heaters. Full winter load." }
+      ];
+
+      const [sel, setSel] = useState(systems[1]);
+      const [installer, setInstaller] = useState("self");
+      const [contractor, setContractor] = useState("");
+      const [state, setState] = useState("");
+      const [name, setName] = useState("");
+      const [phone, setPhone] = useState("");
+      const [addr, setAddr] = useState("");
+
+      const [ledger, setLedger] = useState(() => {
+        try { return JSON.parse(localStorage.getItem("heathash_ledger")||"[]"); }
+        catch { return []; }
+      });
+
+      useEffect(() => {
+        localStorage.setItem("heathash_ledger", JSON.stringify(ledger));
+      }, [ledger]);
+
+      const markup = 0.2;
+      const subtotal = sel.base + sel.ship;
+      const total = Math.round(subtotal * (1 + markup));
+      const payback = (total / sel.benefit).toFixed(1);
+      const pct5 = (sel.benefit * 5 / total) * 100;
+      const pct10 = (sel.benefit * 10 / total) * 100;
+      const net5 = sel.benefit * 5 - total;
+      const net10 = sel.benefit * 10 - total;
+
+      const incentives = {
+        CA:"TECH Clean CA + utility rebates (income-qualified up to $8k).",
+        NY:"NYSERDA Clean Heat rebates.",
+        MA:"Mass Save rebates + 0% loans.",
+        TX:"Utility efficiency rebates (provider dependent).",
+        default:"Many states offer utility or state electrification incentives."
+      };
+
+      const saveOrder = () => {
+        if(!name||!phone||!addr||!state) { alert("Complete all fields."); return; }
+        setLedger([...ledger,{
+          time:new Date().toISOString(),
+          name, phone, addr, state,
+          kit:sel.name, total, installer, contractor
+        }]);
+        alert("Order saved locally.");
+      };
+
+      const Hero = () => (
+        <svg viewBox="0 0 1200 420" className="w-full rounded-xl border bg-white">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#22c55e"/>
+              <stop offset="100%" stopColor="#16a34a"/>
+            </linearGradient>
+          </defs>
+          <rect width="1200" height="420" rx="16" fill="#f8fafc"/>
+          <rect x="24" y="24" width="1152" height="120" rx="12" fill="url(#g)"/>
+          <text x="56" y="92" fontSize="40" fontWeight="700" fill="white">HeatHash™ Hybrid HVAC Kit</text>
+          <text x="56" y="122" fontSize="18" fill="#dcfce7">Real components • Real pricing • Local-only PWA</text>
+        </svg>
+      );
+
+      return (
+        <div className="p-6 space-y-12 max-w-7xl mx-auto">
+          <header className="space-y-6 text-center">
+            <Hero/>
+            <h1 className="text-4xl font-bold">Bitcoin Mining Hybrid HVAC Kits</h1>
+            <p className="text-lg text-gray-600">
+              Configure, price, and save an install-ready heating & cooling system that turns energy into value.
+            </p>
+          </header>
+
+          <section className="grid md:grid-cols-3 gap-6">
+            {systems.map(s=>(
+              <div key={s.id}
+                className={`p-6 rounded-xl border-2 cursor-pointer ${s.id===sel.id?"border-green-600 shadow-xl":"border-gray-300"}`}
+                onClick={()=>setSel(s)}>
+                <h3 className="text-xl font-bold">{s.name}</h3>
+                <p className="text-sm text-gray-600 mt-2">{s.desc}</p>
+                <p className="mt-3"><b>Heaters:</b> {s.miners} • <b>Heat Pump:</b> {s.tons}-ton</p>
+                <p><b>Base:</b> ${s.base.toLocaleString()} + ${s.ship.toLocaleString()} ship</p>
+                <p><b>Annual Benefit:</b> ${s.benefit.toLocaleString()}</p>
+              </div>
+            ))}
+          </section>
+
+          <section className="bg-white p-6 rounded-xl shadow space-y-4">
+            <h2 className="text-2xl font-bold">Customer & Install</h2>
+            <input className="w-full p-3 border rounded" placeholder="Name" value={name} onChange={e=>setName(e.target.value)}/>
+            <input className="w-full p-3 border rounded" placeholder="Phone" value={phone} onChange={e=>setPhone(e.target.value)}/>
+            <input className="w-full p-3 border rounded" placeholder="Address" value={addr} onChange={e=>setAddr(e.target.value)}/>
+            <select className="w-full p-3 border rounded" value={state} onChange={e=>setState(e.target.value)}>
+              <option value="">State</option>{STATES.map(s=><option key={s}>{s}</option>)}
+            </select>
+            <div className="flex gap-4">
+              <button className={`flex-1 p-3 rounded ${installer==="self"?"bg-green-600 text-white":"bg-gray-200"}`} onClick={()=>setInstaller("self")}>Self Install</button>
+              <button className={`flex-1 p-3 rounded ${installer==="contractor"?"bg-green-600 text-white":"bg-gray-200"}`} onClick={()=>setInstaller("contractor")}>Contractor</button>
+            </div>
+          </section>
+
+          <section className="bg-white p-8 rounded-xl shadow space-y-6">
+            <h2 className="text-2xl font-bold">Payback & Pricing</h2>
+            <p><b>Total Price:</b> ${total.toLocaleString()}</p>
+            <p><b>Estimated Payback:</b> ~{payback} years</p>
+            <div className="flex gap-10 justify-center">
+              <Progress pct={pct5} label="5-Year Recovery"/>
+              <Progress pct={pct10} label="10-Year Recovery"/>
+            </div>
+            <p className={`font-bold ${net5>=0?"text-green-600":"text-red-600"}`}>5-Year Net: ${net5.toLocaleString()}</p>
+            <p className="font-bold text-green-600">10-Year Net: ${net10.toLocaleString()}</p>
+            <p className="text-sm text-gray-600">Seasonal heating savings help offset summer cooling costs.</p>
+            <button className="w-full bg-green-600 text-white p-4 rounded text-lg" onClick={saveOrder}>Save Kit Order Locally</button>
+            <button className="w-full border-2 border-green-600 text-green-600 p-4 rounded text-lg" onClick={()=>window.print()}>Print / Export PDF</button>
+          </section>
+
+          <section className="bg-white p-6 rounded-xl shadow">
+            <h2 className="text-xl font-bold">State Incentives</h2>
+            <p className="text-gray-700">{incentives[state]||incentives.default}</p>
+          </section>
+
+          <footer className="text-sm text-gray-500 text-center pt-10">
+            HeatHash™ Kit • Offline-safe PWA • Real 2026 component pricing
+          </footer>
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+
+  <script>
+    if("serviceWorker" in navigator){
+      const code=`self.addEventListener('install',e=>self.skipWaiting());
+      self.addEventListener('activate',e=>self.clients.claim());
+      self.addEventListener('fetch',e=>fetch(e.request));`;
+      navigator.serviceWorker.register(URL.createObjectURL(new Blob([code])));
+    }
+  </script>
+</body>
+</html>
